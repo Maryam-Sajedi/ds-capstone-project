@@ -1,4 +1,4 @@
-# Data Science Capstone Template
+# Data Science Capstone
 
 A ready-made folder structure for your capstone project, so you can start with the data science
 instead of with the setup.

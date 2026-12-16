@@ -214,7 +214,7 @@ and they can always be regenerated with `make train`).
 `make train` is not.
 
 **What you do.** Use it or ignore it, your choice. Every shortcut and the full command it stands
-for are listed in the [README](README.md#everyday-commands), so you can always type the long form
+for are listed in [development.md](development.md#run), so you can always type the long form
 instead. `make help` prints the list.
 
 `make` is pre-installed on macOS and Linux. On Windows it usually is not: either install it

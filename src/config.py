@@ -8,7 +8,10 @@ from pathlib import Path
 # Project folders. PROJECT_ROOT is the folder that holds this repo.
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "data"
+RAW_DIR = DATA_DIR / "raw"  # downloaded files, never edited by hand
+PROCESSED_DIR = DATA_DIR / "processed"  # cleaned data written by the notebooks
 MODELS_DIR = PROJECT_ROOT / "models"
+IMAGES_DIR = PROJECT_ROOT / "images"  # saved plots for the presentation
 
 # Where train.py writes its outputs and predict.py reads them from.
 MODEL_PATH = MODELS_DIR / "model.joblib"

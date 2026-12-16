@@ -133,8 +133,11 @@ models/*
 !models/.gitkeep
 images/*
 !images/.gitkeep
+# Figures shown in the README are small and part of the results, so they are committed.
+!images/*.png
 
 # Local tooling
+.DS_Store
 .ruff_cache/
 
 # Claude Code working files, not part of the template

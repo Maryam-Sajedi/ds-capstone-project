@@ -4,7 +4,7 @@ This project is managed entirely by [uv](https://docs.astral.sh/uv/): it install
 interpreter, creates the virtual environment, resolves dependencies and locks them, all in one
 tool. You do not need pyenv, conda, or pip.
 
-The [README](README.md) covers the short version, and [TOOLS.md](TOOLS.md) explains in plain
+The [development guide](development.md) covers the short version, and [TOOLS.md](TOOLS.md) explains in plain
 language what uv is and why the project uses it. This file is the detailed reference for when
 you need more: adding packages, pinning Python, CI, troubleshooting.
 
@@ -108,7 +108,7 @@ teammates get the same environment from a plain `uv sync`.
 ## 5. Python version
 
 `.python-version` pins the interpreter for this project (currently `3.13`) and `pyproject.toml`
-declares the supported range (`requires-python = ">=3.11"`). uv honours the pin and downloads
+declares the supported range (`requires-python = ">=3.11,<3.14"`, capped because TensorFlow has no Python 3.14 wheels yet). uv honours the pin and downloads
 the interpreter if it is missing.
 
 ```bash

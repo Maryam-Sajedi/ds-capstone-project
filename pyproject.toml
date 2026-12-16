@@ -1,16 +1,20 @@
 [project]
-name = "ds-capstone"
+name = "semiconductor-yield"
 version = "0.1.0"
-description = "Data science capstone project"
+description = "Semiconductor yield and wafer defect detection (SECOM, WM-811K)"
 readme = "README.md"
-requires-python = ">=3.11"
+# TensorFlow has no wheels for Python 3.14 yet, so the range stops at 3.13.
+requires-python = ">=3.11,<3.14"
 dependencies = [
     "joblib",
     "matplotlib",
     "numpy",
     "pandas",
+    "pyarrow",
     "scikit-learn",
+    "scipy",
     "seaborn",
+    "tensorflow",
 ]
 
 [dependency-groups]

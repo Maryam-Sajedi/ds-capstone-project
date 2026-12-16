@@ -1,145 +1,163 @@
-# Data Science Capstone
+# Semiconductor Yield Intelligence
 
-A ready-made folder structure for your capstone project, so you can start with the data science
-instead of with the setup.
+**Catching failing production runs early and recognising wafer defect patterns automatically,
+using machine learning on real semiconductor manufacturing data.**
 
-Everything here already works: you can install it, train an example model, and see a result in
-about five minutes. Then you swap the example out for your own project, step by step.
+Data science capstone project · Python, scikit-learn, TensorFlow · Status: in progress (exploration done, modelling next)
 
-New to the tools used here (uv, ruff, pytest, nbdime)? Read
-**[TOOLS.md](TOOLS.md)** first. It explains each one in plain language: what it is, why it is in
-this repo, and what you actually have to type.
+---
 
-## Getting started
+## The problem
 
-You need one thing installed: **uv**. If you do not have it yet, see
-[TOOLS.md](TOOLS.md#uv-the-only-tool-you-install-yourself).
+A modern chip fab logs hundreds of sensor readings for every production run, yet most quality
+problems surface only at the end of the line, in a test that says *pass* or *fail*. By then the
+material, machine time and energy are spent. On top of that, engineers inspect wafer maps (where
+on the wafer the bad chips sit) by eye to guess the root cause, which is slow and inconsistent.
 
-**1. Make your own copy.** On GitHub, click the green **Use this template** button at the top of
-this page. That creates a fresh repository for your team.
+Two questions follow:
 
-**2. Download it to your computer:**
+1. **Process data:** can we tell from the sensor data which runs are likely to fail, and which
+   sensors drive the failures?
+2. **Wafer maps:** can a model recognise the defect pattern on a wafer automatically, so that
+   engineers can trace it to its cause faster?
 
-```bash
-git clone git@github.com:<your-org>/<your-repo>.git
-cd <your-repo>
+## Goal
+
+Build two models that answer those questions, and present them as one yield-intelligence story:
+
+| Module | Data | Model | Output |
+|---|---|---|---|
+| **1. Run failure prediction** | SECOM sensor data | Imbalanced pass/fail classifier (scikit-learn) | Fail probability per run, ranked sensor groups, drift alerts |
+| **2. Wafer defect classification** | WM-811K wafer maps | Convolutional neural network (TensorFlow) | Defect pattern per wafer, with a visual explanation |
+
+The two datasets come from different fabs and are not linked, so the modules are built and
+evaluated separately.
+
+## Value proposition
+
+**For** process and yield engineers in high-volume manufacturing,
+**who** need to find quality problems before they become scrap,
+**this project** turns raw sensor logs and wafer maps into early warnings and readable diagnoses.
+
+- **Earlier detection:** a fail probability per run flags risky runs before final test, when
+  intervention is still cheap.
+- **Focused root-cause work:** instead of 590 sensors, engineers get a short list of sensor
+  groups that consistently separate passing from failing runs, with a physical interpretation.
+- **Process monitoring:** control charts show when the process drifts, so the model and the
+  engineers know when the past stops describing the present.
+- **Faster wafer triage:** automatic defect-pattern labels (such as Edge-Ring, Center, Scratch)
+  replace manual inspection, and each pattern points to a family of likely causes, for example
+  edge effects in deposition or etch, uniformity problems, or handling damage.
+
+## MVP (minimum viable product)
+
+The smallest version that delivers the value above. Details and success criteria:
+[docs/project_plan.md](docs/project_plan.md).
+
+1. **SECOM classifier** that beats the "always pass" baseline on precision-recall AUC and MCC,
+   validated with nested cross-validation and on later runs than it was trained on, with
+   confidence intervals.
+2. **Sensor report:** the sensor groups the model relies on, checked for stability across folds.
+3. **Wafer-map CNN** with per-class recall and a confusion matrix across the defect patterns.
+4. **One command per model** (`make train`, `make predict`) that reproduces the results from the
+   raw data.
+
+Beyond the MVP: drift dashboard, Grad-CAM heat maps on misclassified wafers, and clustering of
+unlabelled wafers into new pattern families.
+
+## Data
+
+| Dataset | What it contains | Source | License |
+|---|---|---|---|
+| **SECOM** | 1,567 production runs, 590 anonymised sensor readings each, a pass/fail label and a timestamp (July–October 2008) | [UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/179/secom) | CC BY 4.0 |
+| **WM-811K** | About 811,000 wafer maps from real production, around 170,000 of them labelled with one of 8 defect patterns or "none" | [Kaggle](https://www.kaggle.com/datasets/qingyi/wm811k-wafer-map), originally published by MIR Lab, National Tsing Hua University | CC0 |
+
+The data is not stored in this repository. [docs/development.md](docs/development.md#get-the-data)
+explains how to download it.
+
+## Results so far
+
+### Exploration of SECOM · [notebook](notebooks/01_secom_eda.ipynb)
+
+**Failures are rare.** 104 of 1,567 runs fail (6.6%). A model that always predicts "pass" scores
+93% accuracy while catching no failures, so this project is measured with precision-recall AUC
+and MCC instead of accuracy.
+
+**The process changed during the recording period.** The weekly fail rate drops from 10–23% in
+July and August to 1–4% from September onwards.
+
+![Weekly production volume and fail rate](images/01_weekly_fail_rate.png)
+
+**The strongest single sensor may partly track time.** Sensor 59 separates passing from failing
+runs best (AUC 0.69), but its level also falls steadily over the quarter, like the fail rate. Two
+other sensors (247, 519) step down around 24 August, which points to a process change. This is
+why the model will also be tested on later runs than it was trained on.
+
+![Top sensors over time, failed runs in red](images/01_top_sensors_over_time.png)
+
+**Fewer real signals than columns.** 122 of the 590 sensors are constant or nearly constant. The
+remaining 468 collapse into 281 groups of near-duplicate sensors (correlation above 0.95).
+
+**Missing values carry information.** For 8 sensors, runs where the value is missing fail about
+half as often (4.5% vs 8.8%). The model therefore gets "was missing" indicators instead of only
+filled-in values.
+
+**The signal is weak and spread out.** Only 21 sensors differ significantly between passing and
+failing runs after correcting for multiple testing. The model has to combine many weak signals.
+
+### Modelling
+
+| Step | Status |
+|---|---|
+| SECOM pass/fail classifier | Next |
+| SECOM drift monitoring | Planned |
+| WM-811K exploration | Planned |
+| WM-811K defect CNN | Planned |
+
+Results will be added here as each step is finished.
+
+## Repository structure
+
+```
+├── notebooks/
+│   ├── 01_secom_eda.ipynb      SECOM exploration (done)
+│   └── EDA-and-modeling.ipynb  modelling notebook (next step)
+├── src/                        reusable code: config, data loading, features, training, prediction
+├── tests/                      tests for the code in src/
+├── images/                     figures used in this README and the presentation
+├── data/                       raw and processed data (not in Git)
+├── models/                     trained models (not in Git)
+└── docs/
+    ├── project_plan.md         goal, value proposition, MVP, success criteria, risks
+    ├── development.md          setup, commands and workflow
+    ├── guide.md                step-by-step walkthrough of the analysis
+    ├── TOOLS.md                plain-language explanation of the tools
+    └── UV_SETUP.md             detailed uv reference
 ```
 
-**3. Install everything:**
+`src/` still contains the capstone template's example pipeline. The SECOM pipeline replaces it in
+the modelling step.
+
+## Reproduce
+
+Requires [uv](https://docs.astral.sh/uv/). Python 3.13 and all packages are installed by uv.
 
 ```bash
+git clone git@github.com:Maryam-Sajedi/ds-capstone-project.git
+cd ds-capstone-project
 uv sync --all-groups
 ```
 
-This one command installs Python (yes, Python itself, if you need it), creates the project's
-virtual environment in a `.venv/` folder, and installs pandas, scikit-learn and the rest. It
-takes a minute the first time.
+Then download the data ([how](docs/development.md#get-the-data)) and open
+`notebooks/01_secom_eda.ipynb` in VS Code with the `.venv` kernel. All commands are listed in
+[docs/development.md](docs/development.md).
 
-**4. Check it works:**
+## Tech stack
 
-```bash
-uv run python -m src.train
-```
+Python 3.13 · pandas · scikit-learn · SciPy · TensorFlow · matplotlib, seaborn · uv · ruff · pytest
 
-You should see a few log lines ending with a trained model and two scores. That is the example
-pipeline running end to end. Now you know your setup is fine.
+## Author
 
-**5. Open the notebook.** Open the project folder in VS Code, open
-`notebooks/EDA-and-modeling.ipynb`, and when VS Code asks which kernel to use, pick the one from
-`.venv`. That is the environment you just installed.
+Maryam Sajedi · Data science capstone, neuefische · [GitHub](https://github.com/Maryam-Sajedi)
 
-## What is in this repo
-
-| Folder or file | What it is for |
-|---|---|
-| `notebooks/` | Your exploration and analysis. `EDA-and-modeling.ipynb` is an empty notebook with the sections already laid out. |
-| `src/` | Python code you want to reuse. See the table below. |
-| `tests/` | Checks that your code in `src/` does what you think. One example is included. |
-| `data/` | Your data files. Git ignores what you put here, so nothing large or private ends up on GitHub. |
-| `models/` | Trained models get saved here. Also ignored by Git. |
-| `images/` | Plots you want to keep, for example for your final presentation. |
-| `pyproject.toml` | The list of packages the project uses. |
-| `Makefile` | Shortcuts for the long commands. `make train` instead of `uv run python -m src.train`. |
-| `TOOLS.md` | Plain-language explanation of every tool in here. |
-| `UV_SETUP.md` | The longer reference for uv, for when you need to add a package or something breaks. |
-
-Inside `src/`:
-
-| File | What it does |
-|---|---|
-| `config.py` | Settings in one place: folder paths, the name of the column you predict, the random seed. Change settings here, not scattered through the code. |
-| `data.py` | Loads your data and splits it into a training set and a test set. |
-| `features.py` | Cleaning and feature engineering. |
-| `train.py` | Trains the model, prints how good it is, saves it to `models/`. |
-| `predict.py` | Loads a saved model and makes predictions on new data. |
-
-## Everyday commands
-
-You can use either column. They do exactly the same thing.
-
-| Short version | Full version | What it does |
-|---|---|---|
-| `make setup` | `uv sync --all-groups` | Install or update the packages |
-| `make train` | `uv run python -m src.train` | Train the model and save it |
-| `make predict` | `uv run python -m src.predict` | Use the saved model to predict |
-| `make test` | `uv run pytest` | Run the tests |
-| `make lint` | `uv run ruff check .` | Point out mistakes and messy code |
-| `make format` | `uv run ruff format .` | Tidy up the code formatting automatically |
-| `make clean` | | Delete temporary files |
-
-`make help` lists them too. `make` is not installed on Windows by default, so if the command is
-not found, just use the full version. It is exactly the same command.
-
-> Why `uv run` in front of everything? Because it guarantees the command uses this project's
-> packages and not some other Python on your computer. You never have to "activate" anything.
-
-## Turning this into your project
-
-The repo ships with a small example (predicting a diabetes progression score from a built-in
-dataset) purely so that everything runs before you have your own data. Replace it in this order,
-and keep running `make train` after each step to see that nothing broke:
-
-**1. Your data.** Open `src/data.py` and change `load_data` so it returns your dataset as a
-DataFrame. Usually one line:
-
-```python
-return pd.read_csv(DATA_DIR / "my_dataset.csv")
-```
-
-Then open `src/config.py` and set `TARGET` to the name of the column you want to predict.
-
-**2. Your cleaning and features.** Put your cleaning steps into `engineer_features` in
-`src/features.py`. There are two small helpers there to get you going, and you can add your own.
-
-Why there and not in the notebook? Because `train.py` and `predict.py` both call this one
-function. If you clean your data in the notebook only, your model will be trained on clean data
-and later asked to predict on messy data, and the results will be quietly wrong. This is one of
-the most common ways capstone projects go sideways.
-
-**3. Your model.** In `src/train.py`, change `build_model` to the model you want (a random
-forest, a classifier, whatever suits your question), and change `evaluate` to metrics that fit.
-The example uses RMSE and R2, which only make sense for predicting a number. If you are
-predicting a category, you want accuracy, precision, recall or F1 instead.
-
-**4. Your tests.** Add a test to `tests/` for each function you write in `src/features.py`. Copy
-the style of the examples that are already there.
-
-**5. This README.** Delete this section and describe your own project: the question, the data,
-what you found.
-
-## Working as a team
-
-- Work on a branch, open a pull request, have a teammate look at it before merging.
-- Use notebooks to explore. As soon as a piece of code is worth running twice, move it into
-  `src/` and import it back into the notebook.
-- If you add a package with `uv add <name>`, commit both `pyproject.toml` and `uv.lock` so
-  everyone gets the same versions.
-- Notebooks cause ugly merge conflicts. [TOOLS.md](TOOLS.md#nbdime-for-notebook-merge-conflicts)
-  explains the tool that fixes that.
-
-## Where to look when something breaks
-
-- Setup and package problems: [UV_SETUP.md](UV_SETUP.md#7-troubleshooting)
-- "What even is this tool": [TOOLS.md](TOOLS.md)
-- [scikit-learn user guide](https://scikit-learn.org/stable/user_guide.html) for the modeling
-- [pandas documentation](https://pandas.pydata.org/docs/) for the data wrangling
+Built on the [neuefische data science capstone template](https://github.com/neuefische/ds-capstone). Released under the [MIT License](LICENSE).
